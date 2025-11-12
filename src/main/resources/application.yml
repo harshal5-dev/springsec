@@ -1,6 +1,17 @@
 spring:
   application:
     name: ${SPRING_APP_NAME:springsec}
+  datasource:
+    url: jdbc:postgresql://${DATABASE_HOST:localhost}:${DATABASE_PORT:5646}/${DATABASE_NAME:tw_users_db}
+    username: ${DATABASE_USERNAME:root}
+    password: ${DATABASE_PASSWORD:12345}
+  jpa:
+    show-sql: ${JPA_SHOW_SQL:true}
+    properties:
+      hibernate:
+        format_sql: ${HIBERNATE_FORMAT_SQL:true}
+#    hibernate:
+#      ddl-auto: update
 #  security:
 #    user:
 #      name: ${SECURITY_USER_NAME:trustwave}
