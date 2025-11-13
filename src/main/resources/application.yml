@@ -10,12 +10,11 @@ spring:
     properties:
       hibernate:
         format_sql: ${HIBERNATE_FORMAT_SQL:true}
-#    hibernate:
-#      ddl-auto: update
-#  security:
-#    user:
-#      name: ${SECURITY_USER_NAME:trustwave}
-#      password: ${SECURITY_USER_PASSWORD:12345}
+  config:
+    import: application_prod.yml
+  profiles:
+    active: prod
+
 
 logging:
   pattern:
