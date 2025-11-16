@@ -23,3 +23,8 @@ logging:
     org:
       springframework:
         security: ${SPRING_SECURITY_LOG_LEVEL:TRACE}
+
+server:
+  servlet:
+    session:
+      timeout: ${SESSION _TIMEOUT:2m}
