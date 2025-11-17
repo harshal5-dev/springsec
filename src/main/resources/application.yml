@@ -9,12 +9,11 @@ spring:
     show-sql: ${JPA_SHOW_SQL:true}
     properties:
       hibernate:
-        format_sql: ${HIBERNATE_FORMAT_SQL:true}
+        "[format_sql]": ${HIBERNATE_FORMAT_SQL:true}
   config:
     import: application_prod.yml
   profiles:
-    active: prod
-
+    active: default
 
 logging:
   pattern:
@@ -27,4 +26,4 @@ logging:
 server:
   servlet:
     session:
-      timeout: ${SESSION _TIMEOUT:2m}
+      timeout: ${SESSION_TIMEOUT:2m}

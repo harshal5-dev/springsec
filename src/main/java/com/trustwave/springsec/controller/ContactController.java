@@ -1,13 +1,31 @@
 package com.trustwave.springsec.controller;
 
-import org.springframework.web.bind.annotation.GetMapping;
+import java.sql.Date;
+import java.util.Random;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
+import com.trustwave.springsec.entity.Contact;
+import com.trustwave.springsec.repository.ContactRepository;
+import lombok.RequiredArgsConstructor;
 
 @RestController
+@RequiredArgsConstructor
 public class ContactController {
 
-  @GetMapping("/contact")
-  public String saveContactInquiryDetails() {
-    return "Contact details have been saved.";
+  private final ContactRepository contactRepository;
+
+  @PostMapping("/contact")
+  public Contact saveContactInquiryDetails(@RequestBody Contact contact) {
+    contact.setContactId(getServiceReqNumber());
+    contact.setCreateDt(new Date(System.currentTimeMillis()));
+    return contactRepository.save(contact);
+  }
+
+
+  private String getServiceReqNumber() {
+    Random random = new Random();
+    int ranNum = random.nextInt(999999999 - 9999) + 9999;
+    return "SR" + ranNum;
   }
 }
