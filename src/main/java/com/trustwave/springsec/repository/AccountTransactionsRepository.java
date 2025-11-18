@@ -6,7 +6,7 @@ import org.springframework.stereotype.Repository;
 import com.trustwave.springsec.entity.AccountTransactions;
 
 @Repository
-public interface AccountTransactionsRepository extends CrudRepository<AccountTransactions, Long> {
+public interface AccountTransactionsRepository extends CrudRepository<AccountTransactions, String> {
 
   List<AccountTransactions> findByCustomerIdOrderByTransactionDtDesc(long customerId);
 

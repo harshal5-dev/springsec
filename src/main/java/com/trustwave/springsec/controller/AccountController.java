@@ -18,6 +18,6 @@ public class AccountController {
     if (customerId == null) {
       return null;
     }
-    return accountsRepository.findById(customerId).orElse(null);
+    return accountsRepository.findByCustomerId(customerId).orElse(null);
   }
 }

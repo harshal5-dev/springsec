@@ -45,11 +45,17 @@ public class SecurityConfig {
             .ignoringRequestMatchers("/contact", "/register")
             .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse()))
         .addFilterAfter(new CsrfCookieFilter(), BasicAuthenticationFilter.class)
-        .authorizeHttpRequests((requests) -> requests
-            .requestMatchers("/myAccount", "/myBalance", "/myCards", "/myLoans", "/user")
-            .authenticated()
-            .requestMatchers("/notices", "/contact", "/error", "/register", "/invalidSession")
-            .permitAll());
+        .authorizeHttpRequests(
+            // (requests) -> requests.requestMatchers("/myAccount").hasAuthority("VIEWACCOUNT")
+            // .requestMatchers("/myBalance").hasAnyAuthority("VIEWBALANCE", "VIEWACCOUNT")
+            // .requestMatchers("/myCards").hasAuthority("VIEWCARDS").requestMatchers("/myLoans")
+            // .hasAuthority("VIEWLOANS").requestMatchers("/user").authenticated()
+            (requests) -> requests.requestMatchers("/myAccount").hasRole("USER")
+                .requestMatchers("/myBalance").hasAnyRole("USER", "ADMIN")
+                .requestMatchers("/myCards").hasRole("USER").requestMatchers("/myLoans")
+                .hasRole("USER").requestMatchers("/user").authenticated()
+                .requestMatchers("/notices", "/contact", "/error", "/register", "/invalidSession")
+                .permitAll());
     http.formLogin(withDefaults());
     http.httpBasic(hbc -> hbc.authenticationEntryPoint(new CustomBasicAuthenticationEntryPoint()));
     http.exceptionHandling(ehc -> ehc.accessDeniedHandler(new CustomAccessDeniedHandler()));

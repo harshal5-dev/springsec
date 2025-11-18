@@ -152,3 +152,33 @@ CREATE TABLE contact_messages (
   message varchar(2000) NOT NULL,
   create_dt date DEFAULT CURRENT_DATE
 );
+
+
+CREATE TABLE authorities (
+  id serial PRIMARY KEY,
+  customer_id int NOT NULL,
+  name varchar(50) NOT NULL,
+  CONSTRAINT fk_authorities_customer FOREIGN KEY (customer_id) REFERENCES customer (customer_id) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_authorities_customer_id ON authorities(customer_id);
+
+INSERT INTO authorities (customer_id, name)
+VALUES (1, 'VIEWACCOUNT');
+
+INSERT INTO authorities (customer_id, name)
+VALUES (1, 'VIEWCARDS');
+
+INSERT INTO authorities (customer_id, name)
+VALUES (1, 'VIEWLOANS');
+
+INSERT INTO authorities (customer_id, name)
+VALUES (1, 'VIEWBALANCE');
+
+DELETE FROM authorities;
+
+INSERT INTO authorities (customer_id, name)
+VALUES (1, 'ROLE_USER');
+
+INSERT INTO authorities (customer_id, name)
+VALUES (1, 'ROLE_ADMIN');

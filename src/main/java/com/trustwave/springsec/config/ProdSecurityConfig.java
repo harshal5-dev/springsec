@@ -35,7 +35,7 @@ public class ProdSecurityConfig {
         .cors(corsConfig -> corsConfig.configurationSource((CorsConfigurationSource) request -> {
 
           CorsConfiguration config = new CorsConfiguration();
-          config.setAllowedOrigins(Collections.singletonList("http://localhost:4200"));
+          config.setAllowedOrigins(Collections.singletonList("https://trustwave.com"));
           config.setAllowedHeaders(Collections.singletonList("*"));
           config.setAllowedMethods(Collections.singletonList("*"));
           config.setAllowCredentials(true);
@@ -47,11 +47,17 @@ public class ProdSecurityConfig {
             .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse()))
         .redirectToHttps(hrc -> hrc.requestMatchers(AnyRequestMatcher.INSTANCE))
         .addFilterAfter(new CsrfCookieFilter(), BasicAuthenticationFilter.class)
-        .authorizeHttpRequests((requests) -> requests
-            .requestMatchers("/myAccount", "/myBalance", "/myCards", "/myLoans", "/user")
-            .authenticated()
-            .requestMatchers("/notices", "/contact", "/error", "/register", "/invalidSession")
-            .permitAll());
+        .authorizeHttpRequests(
+            // (requests) -> requests.requestMatchers("/myAccount").hasAuthority("VIEWACCOUNT")
+            // .requestMatchers("/myBalance").hasAnyAuthority("VIEWBALANCE", "VIEWACCOUNT")
+            // .requestMatchers("/myCards").hasAuthority("VIEWCARDS").requestMatchers("/myLoans")
+            // .hasAuthority("VIEWLOANS").requestMatchers("/user").authenticated()
+            (requests) -> requests.requestMatchers("/myAccount").hasRole("USER")
+                .requestMatchers("/myBalance").hasAnyRole("USER", "ADMIN")
+                .requestMatchers("/myCards").hasRole("USER").requestMatchers("/myLoans")
+                .hasRole("USER").requestMatchers("/user").authenticated()
+                .requestMatchers("/notices", "/contact", "/error", "/register", "/invalidSession")
+                .permitAll());
     http.formLogin(withDefaults());
     http.httpBasic(hbc -> hbc.authenticationEntryPoint(new CustomBasicAuthenticationEntryPoint()));
     http.exceptionHandling(ehc -> ehc.accessDeniedHandler(new CustomAccessDeniedHandler()));

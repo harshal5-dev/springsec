@@ -16,7 +16,7 @@ public class AccountTransactions {
 
   @Id
   @Column(name = "transaction_id")
-  private Long transactionId;
+  private String transactionId;
 
   @Column(name = "account_number")
   private Long accountNumber;
