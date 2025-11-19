@@ -1,13 +1,17 @@
 package com.trustwave.springsec.config;
 
 import static org.springframework.security.config.Customizer.withDefaults;
+import java.util.Arrays;
 import java.util.Collections;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.password.CompromisedPasswordChecker;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
@@ -22,6 +26,8 @@ import com.trustwave.springsec.exception.CustomBasicAuthenticationEntryPoint;
 import com.trustwave.springsec.filter.AuthoritiesLoggingAfterFilter;
 import com.trustwave.springsec.filter.AuthoritiesLoggingAtFilter;
 import com.trustwave.springsec.filter.CsrfCookieFilter;
+import com.trustwave.springsec.filter.JWTTokenGeneratorFilter;
+import com.trustwave.springsec.filter.JWTTokenValidatorFilter;
 import com.trustwave.springsec.filter.RequestValidateBeforeFilter;
 
 @Profile("!prod")
@@ -32,36 +38,33 @@ public class SecurityConfig {
   SecurityFilterChain defaultSecurityFilterChain(HttpSecurity http) throws Exception {
     CsrfTokenRequestAttributeHandler requestHandler = new CsrfTokenRequestAttributeHandler();
 
-    http.securityContext(contextConfig -> contextConfig.requireExplicitSave(false))
-        .sessionManagement(smc -> smc.sessionCreationPolicy(SessionCreationPolicy.ALWAYS))
+    http.sessionManagement(smc -> smc.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .cors(corsConfig -> corsConfig.configurationSource((CorsConfigurationSource) request -> {
 
           CorsConfiguration config = new CorsConfiguration();
           config.setAllowedOrigins(Collections.singletonList("http://localhost:4200"));
           config.setAllowedHeaders(Collections.singletonList("*"));
           config.setAllowedMethods(Collections.singletonList("*"));
+          config.setExposedHeaders(Arrays.asList("Authorization"));
           config.setAllowCredentials(true);
           config.setMaxAge(3600L);
           return config;
         }))
         .csrf(csrfConfig -> csrfConfig.csrfTokenRequestHandler(requestHandler)
-            .ignoringRequestMatchers("/contact", "/register")
+            .ignoringRequestMatchers("/contact", "/register", "/apiLogin")
             .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse()))
         .addFilterAfter(new CsrfCookieFilter(), BasicAuthenticationFilter.class)
         .addFilterBefore(new RequestValidateBeforeFilter(), BasicAuthenticationFilter.class)
         .addFilterAfter(new AuthoritiesLoggingAfterFilter(), BasicAuthenticationFilter.class)
         .addFilterAt(new AuthoritiesLoggingAtFilter(), BasicAuthenticationFilter.class)
-        .authorizeHttpRequests(
-            // (requests) -> requests.requestMatchers("/myAccount").hasAuthority("VIEWACCOUNT")
-            // .requestMatchers("/myBalance").hasAnyAuthority("VIEWBALANCE", "VIEWACCOUNT")
-            // .requestMatchers("/myCards").hasAuthority("VIEWCARDS").requestMatchers("/myLoans")
-            // .hasAuthority("VIEWLOANS").requestMatchers("/user").authenticated()
-            (requests) -> requests.requestMatchers("/myAccount").hasRole("USER")
-                .requestMatchers("/myBalance").hasAnyRole("USER", "ADMIN")
-                .requestMatchers("/myCards").hasRole("USER").requestMatchers("/myLoans")
-                .hasRole("USER").requestMatchers("/user").authenticated()
-                .requestMatchers("/notices", "/contact", "/error", "/register", "/invalidSession")
-                .permitAll());
+        .addFilterAfter(new JWTTokenGeneratorFilter(), BasicAuthenticationFilter.class)
+        .addFilterBefore(new JWTTokenValidatorFilter(), BasicAuthenticationFilter.class)
+        .authorizeHttpRequests((requests) -> requests.requestMatchers("/myAccount").hasRole("USER")
+            .requestMatchers("/myBalance").hasAnyRole("USER", "ADMIN").requestMatchers("/myCards")
+            .hasRole("USER").requestMatchers("/myLoans").hasRole("USER").requestMatchers("/user")
+            .authenticated().requestMatchers("/notices", "/contact", "/error", "/register",
+                "/invalidSession", "/apiLogin")
+            .permitAll());
     http.formLogin(withDefaults());
     http.httpBasic(hbc -> hbc.authenticationEntryPoint(new CustomBasicAuthenticationEntryPoint()));
     http.exceptionHandling(ehc -> ehc.accessDeniedHandler(new CustomAccessDeniedHandler()));
@@ -76,5 +79,16 @@ public class SecurityConfig {
   @Bean
   CompromisedPasswordChecker compromisedPasswordChecker() {
     return new HaveIBeenPwnedRestApiPasswordChecker();
+  }
+
+  @Bean
+  AuthenticationManager authenticationManager(UserDetailsService userDetailsService,
+      PasswordEncoder passwordEncoder) {
+    TrustWaveUsernamePwdAuthenticationProvider authProvider =
+        new TrustWaveUsernamePwdAuthenticationProvider(userDetailsService, passwordEncoder);
+    ProviderManager providerManager = new ProviderManager(authProvider);
+    providerManager.setEraseCredentialsAfterAuthentication(false);
+
+    return providerManager;
   }
 }

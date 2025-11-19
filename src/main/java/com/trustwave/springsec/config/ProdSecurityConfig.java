@@ -1,6 +1,7 @@
 package com.trustwave.springsec.config;
 
 import static org.springframework.security.config.Customizer.withDefaults;
+import java.util.Arrays;
 import java.util.Collections;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -23,6 +24,8 @@ import com.trustwave.springsec.exception.CustomBasicAuthenticationEntryPoint;
 import com.trustwave.springsec.filter.AuthoritiesLoggingAfterFilter;
 import com.trustwave.springsec.filter.AuthoritiesLoggingAtFilter;
 import com.trustwave.springsec.filter.CsrfCookieFilter;
+import com.trustwave.springsec.filter.JWTTokenGeneratorFilter;
+import com.trustwave.springsec.filter.JWTTokenValidatorFilter;
 import com.trustwave.springsec.filter.RequestValidateBeforeFilter;
 
 @Profile("prod")
@@ -33,14 +36,14 @@ public class ProdSecurityConfig {
   SecurityFilterChain defaultSecurityFilterChain(HttpSecurity http) throws Exception {
     CsrfTokenRequestAttributeHandler requestHandler = new CsrfTokenRequestAttributeHandler();
 
-    http.securityContext(contextConfig -> contextConfig.requireExplicitSave(false))
-        .sessionManagement(smc -> smc.sessionCreationPolicy(SessionCreationPolicy.ALWAYS))
+    http.sessionManagement(smc -> smc.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .cors(corsConfig -> corsConfig.configurationSource((CorsConfigurationSource) request -> {
 
           CorsConfiguration config = new CorsConfiguration();
           config.setAllowedOrigins(Collections.singletonList("https://trustwave.com"));
           config.setAllowedHeaders(Collections.singletonList("*"));
           config.setAllowedMethods(Collections.singletonList("*"));
+          config.setExposedHeaders(Arrays.asList("Authorization"));
           config.setAllowCredentials(true);
           config.setMaxAge(3600L);
           return config;
@@ -53,17 +56,14 @@ public class ProdSecurityConfig {
         .addFilterBefore(new RequestValidateBeforeFilter(), BasicAuthenticationFilter.class)
         .addFilterAfter(new AuthoritiesLoggingAfterFilter(), BasicAuthenticationFilter.class)
         .addFilterAt(new AuthoritiesLoggingAtFilter(), BasicAuthenticationFilter.class)
-        .authorizeHttpRequests(
-            // (requests) -> requests.requestMatchers("/myAccount").hasAuthority("VIEWACCOUNT")
-            // .requestMatchers("/myBalance").hasAnyAuthority("VIEWBALANCE", "VIEWACCOUNT")
-            // .requestMatchers("/myCards").hasAuthority("VIEWCARDS").requestMatchers("/myLoans")
-            // .hasAuthority("VIEWLOANS").requestMatchers("/user").authenticated()
-            (requests) -> requests.requestMatchers("/myAccount").hasRole("USER")
-                .requestMatchers("/myBalance").hasAnyRole("USER", "ADMIN")
-                .requestMatchers("/myCards").hasRole("USER").requestMatchers("/myLoans")
-                .hasRole("USER").requestMatchers("/user").authenticated()
-                .requestMatchers("/notices", "/contact", "/error", "/register", "/invalidSession")
-                .permitAll());
+        .addFilterAfter(new JWTTokenGeneratorFilter(), BasicAuthenticationFilter.class)
+        .addFilterBefore(new JWTTokenValidatorFilter(), BasicAuthenticationFilter.class)
+        .authorizeHttpRequests((requests) -> requests.requestMatchers("/myAccount").hasRole("USER")
+            .requestMatchers("/myBalance").hasAnyRole("USER", "ADMIN").requestMatchers("/myCards")
+            .hasRole("USER").requestMatchers("/myLoans").hasRole("USER").requestMatchers("/user")
+            .authenticated()
+            .requestMatchers("/notices", "/contact", "/error", "/register", "/invalidSession")
+            .permitAll());
     http.formLogin(withDefaults());
     http.httpBasic(hbc -> hbc.authenticationEntryPoint(new CustomBasicAuthenticationEntryPoint()));
     http.exceptionHandling(ehc -> ehc.accessDeniedHandler(new CustomAccessDeniedHandler()));
