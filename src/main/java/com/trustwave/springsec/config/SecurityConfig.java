@@ -19,7 +19,10 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import com.trustwave.springsec.exception.CustomAccessDeniedHandler;
 import com.trustwave.springsec.exception.CustomBasicAuthenticationEntryPoint;
+import com.trustwave.springsec.filter.AuthoritiesLoggingAfterFilter;
+import com.trustwave.springsec.filter.AuthoritiesLoggingAtFilter;
 import com.trustwave.springsec.filter.CsrfCookieFilter;
+import com.trustwave.springsec.filter.RequestValidateBeforeFilter;
 
 @Profile("!prod")
 @Configuration
@@ -45,6 +48,9 @@ public class SecurityConfig {
             .ignoringRequestMatchers("/contact", "/register")
             .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse()))
         .addFilterAfter(new CsrfCookieFilter(), BasicAuthenticationFilter.class)
+        .addFilterBefore(new RequestValidateBeforeFilter(), BasicAuthenticationFilter.class)
+        .addFilterAfter(new AuthoritiesLoggingAfterFilter(), BasicAuthenticationFilter.class)
+        .addFilterAt(new AuthoritiesLoggingAtFilter(), BasicAuthenticationFilter.class)
         .authorizeHttpRequests(
             // (requests) -> requests.requestMatchers("/myAccount").hasAuthority("VIEWACCOUNT")
             // .requestMatchers("/myBalance").hasAnyAuthority("VIEWBALANCE", "VIEWACCOUNT")
