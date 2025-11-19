@@ -8,5 +8,6 @@ import com.trustwave.springsec.entity.Loans;
 @Repository
 public interface LoanRepository extends CrudRepository<Loans, Long> {
 
+  // @PreAuthorize("hasRole('USER')")
   List<Loans> findByCustomerIdOrderByStartDtDesc(long customerId);
 }

@@ -6,9 +6,12 @@ import java.util.Collections;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.password.CompromisedPasswordChecker;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
@@ -49,7 +52,7 @@ public class ProdSecurityConfig {
           return config;
         }))
         .csrf(csrfConfig -> csrfConfig.csrfTokenRequestHandler(requestHandler)
-            .ignoringRequestMatchers("/contact", "/register")
+            .ignoringRequestMatchers("/contact", "/register", "/apiLogin")
             .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse()))
         .redirectToHttps(hrc -> hrc.requestMatchers(AnyRequestMatcher.INSTANCE))
         .addFilterAfter(new CsrfCookieFilter(), BasicAuthenticationFilter.class)
@@ -60,9 +63,9 @@ public class ProdSecurityConfig {
         .addFilterBefore(new JWTTokenValidatorFilter(), BasicAuthenticationFilter.class)
         .authorizeHttpRequests((requests) -> requests.requestMatchers("/myAccount").hasRole("USER")
             .requestMatchers("/myBalance").hasAnyRole("USER", "ADMIN").requestMatchers("/myCards")
-            .hasRole("USER").requestMatchers("/myLoans").hasRole("USER").requestMatchers("/user")
-            .authenticated()
-            .requestMatchers("/notices", "/contact", "/error", "/register", "/invalidSession")
+            .hasRole("USER").requestMatchers("/myLoans").authenticated().requestMatchers("/user")
+            .authenticated().requestMatchers("/notices", "/contact", "/error", "/register",
+                "/invalidSession", "/apiLogin")
             .permitAll());
     http.formLogin(withDefaults());
     http.httpBasic(hbc -> hbc.authenticationEntryPoint(new CustomBasicAuthenticationEntryPoint()));
@@ -78,5 +81,16 @@ public class ProdSecurityConfig {
   @Bean
   CompromisedPasswordChecker compromisedPasswordChecker() {
     return new HaveIBeenPwnedRestApiPasswordChecker();
+  }
+
+  @Bean
+  AuthenticationManager authenticationManager(UserDetailsService userDetailsService,
+      PasswordEncoder passwordEncoder) {
+    TrustWaveUsernamePwdAuthenticationProvider authProvider =
+        new TrustWaveUsernamePwdAuthenticationProvider(userDetailsService, passwordEncoder);
+    ProviderManager providerManager = new ProviderManager(authProvider);
+    providerManager.setEraseCredentialsAfterAuthentication(false);
+
+    return providerManager;
   }
 }

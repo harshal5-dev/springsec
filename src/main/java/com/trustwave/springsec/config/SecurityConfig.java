@@ -61,7 +61,7 @@ public class SecurityConfig {
         .addFilterBefore(new JWTTokenValidatorFilter(), BasicAuthenticationFilter.class)
         .authorizeHttpRequests((requests) -> requests.requestMatchers("/myAccount").hasRole("USER")
             .requestMatchers("/myBalance").hasAnyRole("USER", "ADMIN").requestMatchers("/myCards")
-            .hasRole("USER").requestMatchers("/myLoans").hasRole("USER").requestMatchers("/user")
+            .hasRole("USER").requestMatchers("/myLoans").authenticated().requestMatchers("/user")
             .authenticated().requestMatchers("/notices", "/contact", "/error", "/register",
                 "/invalidSession", "/apiLogin")
             .permitAll());
